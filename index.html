@@ -38,7 +38,7 @@ input.search{color:var(--text)}
 .month b{font-size:17px;text-transform:capitalize}
 .month button{width:44px}
 .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-.summary div{background:var(--card);border-radius:14px;padding:10px 12px}
+.summary>*{background:var(--card);border-radius:14px;padding:10px 12px;text-align:left;color:var(--text)}
 .summary small{display:block;color:var(--muted);font-size:12px}
 .summary b{font-size:15px}
 .acc .bal{font-size:20px;font-weight:700;color:var(--text);margin:2px 0}
@@ -474,9 +474,9 @@ const shortDate = d => new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { d
 RENDER.home = () => {
   const exp = monthRecs('expense'), inc = monthRecs('income'), out = sum(exp), inn = sum(inc);
   $('h-summary').innerHTML = `
-    <div><small>Uscite</small><b class="neg">${neg(out)}</b></div>
-    <div><small>Entrate</small><b class="pos">${eur(inn)}</b></div>
-    <div><small>Netto del mese</small><b>${eur(inn - out)}</b></div>`;
+    <button data-type="expense"><small>Uscite ›</small><b class="neg">${neg(out)}</b></button>
+    <button data-type="income"><small>Entrate ›</small><b class="pos">${eur(inn)}</b></button>
+    <button data-type=""><small>Netto ›</small><b>${eur(inn - out)}</b></button>`;
 
   const set = accounts.filter(a => a.base);
   $('h-acc-total').textContent = set.length ? 'Totale ' + eur(set.reduce((t, a) => t + balanceOf(a), 0)) : '';
@@ -563,6 +563,10 @@ $('h-top-more').onclick = () => { chartSel = null; go('chart'); };
 $('h-latest-more').onclick = () => openRecords({});
 $('h-search').onclick = () => { openRecords({}); $('r-q').focus(); };
 $('go-settings').onclick = () => go('settings');
+$('h-summary').onclick = e => {
+  const b = e.target.closest('[data-type]'); if (!b) return;
+  openRecords(b.dataset.type ? { type: b.dataset.type, month: ym(month) } : { month: ym(month) });
+};
 $('h-rec-more').onclick = () => { go('settings'); $('recurring').scrollIntoView(); };
 function recLine(rc, withStop) {
   const c = isT(rc) ? TRANSFER : catOf(rc.cat), sn = isT(rc) ? accLine(rc) : (c.subs.find(z => z.id === rc.sub) || {}).name;
@@ -637,6 +641,7 @@ RENDER.records = () => {
   const tokens = norm(rf.q).split(/\s+/).filter(Boolean);
   const list = records.filter(r =>
     (!rf.month || r.date.startsWith(rf.month)) &&
+    (!rf.type || r.type === rf.type) &&
     (!rf.cat || r.cat === rf.cat) &&
     (rf.sub === undefined || r.sub === rf.sub) &&
     (!rf.account || touches(r, rf.account)) &&
@@ -645,6 +650,7 @@ RENDER.records = () => {
 
   const chips = [];
   if (rf.month) chips.push(['month', monthName(rf.month)]);
+  if (rf.type) chips.push(['type', rf.type === 'income' ? 'Solo entrate' : 'Solo uscite']);
   if (rf.cat) chips.push(['cat', catOf(rf.cat).name]);
   if (rf.sub !== undefined) chips.push(['sub', (catOf(rf.cat).subs.find(z => z.id === rf.sub) || {}).name || 'Senza sottocategoria']);
   if (rf.account) chips.push(['account', accOf(rf.account).name]);
